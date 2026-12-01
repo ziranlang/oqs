@@ -8,7 +8,7 @@ ref = "5db3d3c39425d5dfe4bfe4a84e6f6e2e5a810ad0"
 
 [dependencies.liboqs]
 git = "https://github.com/open-quantum-safe/liboqs.git"
-ref = "main"
+ref = "3ad27a398f00c7066585aca4c5d2f210991f119b"
 source = true
 
 [exports]
