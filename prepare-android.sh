@@ -36,6 +36,14 @@ for abi in ${ZIRAN_ANDROID_ABIS:-armeabi-v7a arm64-v8a}; do
         armeabi-v7a|arm64-v8a) ;;
         *) echo "unsupported Android ABI: $abi" >&2; exit 1 ;;
     esac
+    # A build tree moved with its checkout records the old source directory in
+    # its CMake cache; reconfigure instead of failing on the stale cache.
+    if [ -f "$cache/$abi/CMakeCache.txt" ]; then
+        cached=$(sed -n 's/^CMAKE_HOME_DIRECTORY:INTERNAL=//p' "$cache/$abi/CMakeCache.txt" | head -1)
+        if [ "$cached" != "$source" ]; then
+            rm -rf "$cache/$abi"
+        fi
+    fi
     cmake -S "$source" -B "$cache/$abi" \
         -DCMAKE_SYSTEM_NAME=Android -DCMAKE_ANDROID_NDK="$ndk" \
         -DCMAKE_ANDROID_ARCH_ABI="$abi" -DCMAKE_ANDROID_API=21 \

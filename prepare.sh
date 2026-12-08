@@ -28,6 +28,15 @@ if [ ! -f "$source/CMakeLists.txt" ]; then
     tar -xzf "$archive" --strip-components=1 -C "$source"
 fi
 
+# A build tree moved with its checkout records the old source directory in its
+# CMake cache; reconfigure instead of failing on the stale cache.
+if [ -f "$cache/build/CMakeCache.txt" ]; then
+    cached=$(sed -n 's/^CMAKE_HOME_DIRECTORY:INTERNAL=//p' "$cache/build/CMakeCache.txt" | head -1)
+    if [ "$cached" != "$source" ]; then
+        rm -rf "$cache/build"
+    fi
+fi
+
 # The same minimal portable configuration as the original liboqs module:
 # only ML-DSA-44 and ML-KEM-768, generic code, no OpenSSL, no shared library.
 cmake -S "$source" -B "$cache/build" \
