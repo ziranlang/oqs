@@ -8,11 +8,11 @@
   "source_files": {
     "keys.ts": "7b3f0debeb7eed80af89bfb3b1d121d38726f774a4585a8fbd48501dc992d406",
     "liboqs.c": "a16684f523c07bbd3eb5cbde168d82f784b6c9831723fd22e96e203146a9fb8d",
-    "web.ts": "49cfccd3a98f3200cbbc25afb7b4c624ceec274fd3f576ceb316d7de0e4f4e0d",
-    "service.json": "7fd9951778dbf5959baff81bf0f158e6809adcb14adb121d452617a4d6985b9b",
-    "prepare.sh": "47bd0bbdd765ed368dd3c12adb3dd0697bfd857690d1f271eb66afc9204d9e30",
     "prepare-android.sh": "48d21614e2a28fec92175d4fe4c344c09ffe2ca33d5079ef8988dd01db25f3e2",
-    "zx-package.json": "8dde92877e2b934c0db33cb3190b61b4d0dc5217da0ebfadc97d17a3dc590d36"
+    "prepare.sh": "47bd0bbdd765ed368dd3c12adb3dd0697bfd857690d1f271eb66afc9204d9e30",
+    "service.json": "7fd9951778dbf5959baff81bf0f158e6809adcb14adb121d452617a4d6985b9b",
+    "web.ts": "49cfccd3a98f3200cbbc25afb7b4c624ceec274fd3f576ceb316d7de0e4f4e0d",
+    "zx-package.json": "878fa0a0c048a5ee9e306039181e76718b96cebbb77c5328a44aa23739f273fd"
   },
   "status": "reviewed-with-findings",
   "findings": [
@@ -168,6 +168,24 @@
         "zx-package.json"
       ],
       "scope": "Reviewed exact package dependencies ziran/bytes against the Ziran cohort. The shared bytes C implementation retains lowercase hex output and unpadded base64url with canonical trailing-bit checks. All previously reviewed provider source hashes matched."
+    },
+    {
+      "reviewed_at": "2026-12-09",
+      "reviewer": "Codex-assisted internal review",
+      "source_commit": "517712bc5c119545a53c9d9a24bc747788e0b43e",
+      "files": [
+        "zx-package.json"
+      ],
+      "scope": "Compared the package dependency targets ziran/bytes@71aa8c1, ziran/json@3e41139, ziran/host@e3b4f6b with Tao SDK 39b6b8b. Reviewed the Host additions that resolve explicit native service names through the embedding. The existing provider source hashes match the preceding review."
+    },
+    {
+      "reviewed_at": "2026-12-09",
+      "reviewer": "Codex-assisted internal review",
+      "source_commit": "517712bc5c119545a53c9d9a24bc747788e0b43e",
+      "files": [
+        "zx-package.json"
+      ],
+      "scope": "Checked the peer versions ziran/bytes@346b36e1d0ea, ziran/host@3e9b517b8be8 against the corrected SDK declarations at adf393fc3769. Existing provider source hashes remain covered by their preceding reviews."
     }
   ]
 }
