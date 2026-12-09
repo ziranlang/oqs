@@ -12,7 +12,7 @@
     "service.json": "7fd9951778dbf5959baff81bf0f158e6809adcb14adb121d452617a4d6985b9b",
     "prepare.sh": "47bd0bbdd765ed368dd3c12adb3dd0697bfd857690d1f271eb66afc9204d9e30",
     "prepare-android.sh": "48d21614e2a28fec92175d4fe4c344c09ffe2ca33d5079ef8988dd01db25f3e2",
-    "zx-package.json": "02f69596bd7991efa125ff85aeb3815879b86692413432057175e525c4aad92d"
+    "zx-package.json": "71ec605fa0d2957e9d32c143b80e30ea681b29a951813caeedaf71e8e736f58d"
   },
   "status": "reviewed-with-findings",
   "findings": [
