@@ -12,7 +12,7 @@
     "service.json": "7fd9951778dbf5959baff81bf0f158e6809adcb14adb121d452617a4d6985b9b",
     "prepare.sh": "47bd0bbdd765ed368dd3c12adb3dd0697bfd857690d1f271eb66afc9204d9e30",
     "prepare-android.sh": "48d21614e2a28fec92175d4fe4c344c09ffe2ca33d5079ef8988dd01db25f3e2",
-    "zx-package.json": "75a5f44acba3d6e6f2445cc764da266efe9f7402f8576196ead80e212025b80b"
+    "zx-package.json": "cb90062724ea6f86b3d1e15aa02ed9aad2d0c32f21b43cbc12c14e6c7cf6fc63"
   },
   "status": "reviewed-with-findings",
   "findings": [
@@ -150,6 +150,15 @@
         "zx-package.json"
       ],
       "scope": "Compared the changed manifest pins against the exact registered Tao cohort commits for ziran/host. Other source fingerprints match the preceding review."
+    },
+    {
+      "reviewed_at": "2026-12-09",
+      "reviewer": "Codex-assisted internal review",
+      "source_commit": "1c1851396040763f16572eebd1ad4866c4f18cab",
+      "files": [
+        "zx-package.json"
+      ],
+      "scope": "Traced the changed pins (ziran/host) through the current package cohort. The Android host now resolves app Java classes through the application class loader on native-created threads. Peer manifest and review updates preserve the already reviewed provider source hashes."
     }
   ]
 }

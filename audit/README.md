@@ -74,3 +74,8 @@ See report.json for the machine-readable list with evidence. Summary:
   -Wall -Wextra against the pinned liboqs and OpenSSL 3.5.10 headers.
 - desktop_run aba6082c4786fcbcb3dc9613ee388ba82d26 and b32c1f802e3e88944f4a704380bc64c8336d: stale-cache diagnosis and the repaired
   prepare rebuild with the corrected prefix.
+
+The Android host dependency follow-up reviewed `1c18513`.
+The shared host resolves app Java classes through the application class
+loader on native-created threads. The provider source files matched
+their review hashes and the manifest pins match the current cohort.
