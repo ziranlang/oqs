@@ -12,7 +12,7 @@
     "service.json": "7fd9951778dbf5959baff81bf0f158e6809adcb14adb121d452617a4d6985b9b",
     "prepare.sh": "47bd0bbdd765ed368dd3c12adb3dd0697bfd857690d1f271eb66afc9204d9e30",
     "prepare-android.sh": "48d21614e2a28fec92175d4fe4c344c09ffe2ca33d5079ef8988dd01db25f3e2",
-    "zx-package.json": "71ec605fa0d2957e9d32c143b80e30ea681b29a951813caeedaf71e8e736f58d"
+    "zx-package.json": "655b74a10a30e2fdebd16c3953e47c7b78a808d76ad426c84f3ed45e19f3b206"
   },
   "status": "reviewed-with-findings",
   "findings": [
@@ -130,6 +130,17 @@
       "title": "NSA CNSA 2.0 algorithm expectations (September 2026 FAQ fetch returned 403; 2026 CSfC Mobile Access and Key Management annexes confirm ML-KEM-1024/ML-DSA-87; coordinator evidence)",
       "url": "https://www.nsa.gov/Press-Room/News-Releases/2022/Article-3148990/",
       "accessed_at": "2026-12-08"
+    }
+  ],
+  "follow_up_reviews": [
+    {
+      "reviewed_at": "2026-12-09",
+      "reviewer": "Codex-assisted internal review",
+      "source_commit": "c84b1157efd65c5c387a3d5adc5381d0dd80df7c",
+      "files": [
+        "zx-package.json"
+      ],
+      "scope": "Compared the fixed dependency revisions with the local Tao package cohort for ziran/bytes, ziran/host. Newly listed assets are the module source review and its report."
     }
   ]
 }
