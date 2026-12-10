@@ -15,7 +15,7 @@
     "protocol.h": "86efb21ff731fc2934aa042f305e3b2f5b88284303395a4e05c473facc6a2943",
     "service.json": "7fd9951778dbf5959baff81bf0f158e6809adcb14adb121d452617a4d6985b9b",
     "web.ts": "49cfccd3a98f3200cbbc25afb7b4c624ceec274fd3f576ceb316d7de0e4f4e0d",
-    "zx-package.json": "b44c89ef9cdeefb95e1124d4e904b06b0af0f09380e7570b6a5d0095613d1f3b"
+    "zx-package.json": "cfcbd1074539d616947909d782a8b1e1c41f702b5a4e56d525f2d5d991230976"
   },
   "status": "reviewed-with-findings",
   "findings": [
@@ -260,6 +260,15 @@
         "zx-package.json"
       ],
       "scope": "The package name changed from ziran/oqs-module to ziran/oqs after the module joined the legacy repository's history. No other manifest field or source changed. All other reviewed source fingerprints matched."
+    },
+    {
+      "reviewed_at": "2026-12-10",
+      "reviewer": "Codex-assisted internal review",
+      "source_commit": "46902d630ab68ed0997406e8bb2a0c8cfd840d0b",
+      "files": [
+        "zx-package.json"
+      ],
+      "scope": "Compared the exact dependency pins with their reviewed manifest and verified each new pin descends from the old pin in its canonical repository. The changed declarations are ziran/bytes, ziran/host. Other manifest fields and reviewed file fingerprints matched. This follow-up reviewed the manifest changes."
     }
   ]
 }
