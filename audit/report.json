@@ -3,16 +3,16 @@
   "module": "oqs",
   "audit_kind": "source-review",
   "reviewer": "Codex-assisted internal review",
-  "reviewed_at": "2026-12-08",
+  "reviewed_at": "2026-12-09",
   "source_commit": "d1853bf59d228e7c6fecb57bc5e1687fcf9cbef1",
   "source_files": {
-    "keys.ts": "7b3f0debeb7eed80af89bfb3b1d121d38726f774a4585a8fbd48501dc992d406",
+    "keys.ts": "82657987ae201c4ac2464658b05b76139b2d81e5f5fb3dcb93a5de7d7f6888b7",
     "liboqs.c": "a16684f523c07bbd3eb5cbde168d82f784b6c9831723fd22e96e203146a9fb8d",
     "prepare-android.sh": "48d21614e2a28fec92175d4fe4c344c09ffe2ca33d5079ef8988dd01db25f3e2",
     "prepare.sh": "47bd0bbdd765ed368dd3c12adb3dd0697bfd857690d1f271eb66afc9204d9e30",
     "service.json": "7fd9951778dbf5959baff81bf0f158e6809adcb14adb121d452617a4d6985b9b",
     "web.ts": "49cfccd3a98f3200cbbc25afb7b4c624ceec274fd3f576ceb316d7de0e4f4e0d",
-    "zx-package.json": "878fa0a0c048a5ee9e306039181e76718b96cebbb77c5328a44aa23739f273fd"
+    "zx-package.json": "3b91932d4e2d1fb3572f15e0dc7585e2d9d7108242cb063efd812b9622caf991"
   },
   "status": "reviewed-with-findings",
   "findings": [
@@ -186,6 +186,24 @@
         "zx-package.json"
       ],
       "scope": "Checked the peer versions ziran/bytes@346b36e1d0ea, ziran/host@3e9b517b8be8 against the corrected SDK declarations at adf393fc3769. Existing provider source hashes remain covered by their preceding reviews."
+    },
+    {
+      "reviewed_at": "2026-12-09",
+      "reviewer": "Codex-assisted internal review",
+      "source_commit": "7f728e44edb738b25e42c7014825a56dd9d3eb3c",
+      "files": [
+        "keys.ts"
+      ],
+      "scope": "Compared keys.ts with its prior reviewed fingerprint. The only source change is the import of fixed host or UI bindings from the canonical core. The called binding, arguments, and provider implementations are identical."
+    },
+    {
+      "reviewed_at": "2026-12-09",
+      "reviewer": "Codex-assisted internal review",
+      "source_commit": "7f728e44edb738b25e42c7014825a56dd9d3eb3c",
+      "files": [
+        "zx-package.json"
+      ],
+      "scope": "Aligned exact package peer versions to the integrated SDK graph. ziran/bytes@a072fd0c1bc0."
     }
   ]
 }
