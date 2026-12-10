@@ -1,7 +1,7 @@
 {
   "format": 1,
   "name": "ziran/oqs-module",
-  "description": "Generic Tao oqs module for portable ZX applications.",
+  "description": "Post-quantum signatures and key exchange from liboqs.",
   "entries": {
     "keys": {
       "source": "keys.ts",
