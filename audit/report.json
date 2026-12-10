@@ -1,0 +1,256 @@
+{
+  "format": 1,
+  "module": "oqs",
+  "audit_kind": "source-review",
+  "reviewer": "Codex-assisted internal review",
+  "reviewed_at": "2026-12-10",
+  "source_commit": "99c80e874b565fc6482e0651461b0fbe76d1f20e",
+  "source_files": {
+    "keys.c": "083e76318a3a0442725ebf795b133c950b46656b9c4124d5e7ddaed238b72f84",
+    "keys.ts": "c9729db69d92324bd8ca2c24fff04093152c6168dda99b764a9dd7897be07ce9",
+    "liboqs.c": "f67065338a2383ae1322db2b3461f14b0896de762c68cbbf393df85d828e7c05",
+    "native.json": "f8cd76593a074916e9b515440bd80aa85ad6b67093191c9cb668efaa86198917",
+    "prepare-android.sh": "48d21614e2a28fec92175d4fe4c344c09ffe2ca33d5079ef8988dd01db25f3e2",
+    "prepare.sh": "47bd0bbdd765ed368dd3c12adb3dd0697bfd857690d1f271eb66afc9204d9e30",
+    "protocol.h": "86efb21ff731fc2934aa042f305e3b2f5b88284303395a4e05c473facc6a2943",
+    "service.json": "7fd9951778dbf5959baff81bf0f158e6809adcb14adb121d452617a4d6985b9b",
+    "web.ts": "49cfccd3a98f3200cbbc25afb7b4c624ceec274fd3f576ceb316d7de0e4f4e0d",
+    "zx-package.json": "cc9cae14d0a66c1d69d63f5941dd86d37ca6fc5e43e9638fd98092fd989ab9b8"
+  },
+  "status": "reviewed-with-findings",
+  "findings": [
+    {
+      "id": "OQS-1",
+      "severity": "low",
+      "status": "fixed",
+      "title": "Prepare scripts fail on a relocated checkout because the CMake cache records the old source path",
+      "files": [
+        "prepare.sh",
+        "prepare-android.sh"
+      ],
+      "evidence": "After the checkout moved, the pkg-config prefix still pointed at /home/wao/tao and cmake refused the stale cache ('CMakeCache.txt directory ... is different than the directory /home/wao/tao/... where CMakeCache.txt was created'; desktop_run b32c1f802e3e88944f4a704380bc64c8336d). Repaired with a staleness guard in prepare.sh and prepare-android.sh that removes a build tree whose recorded CMAKE_HOME_DIRECTORY no longer matches the extracted source; the rebuild then installed with prefix=/mnt/storage/Projects/tao/build/dependencies/liboqs (desktop_run aba6082c4786fcbcb3dc9613ee388ba82d26) and both interop suites passed again (desktop_run 606b9f1f6f3ac7484769c7716932529ba771).",
+      "recommendation": "Applied here. The same relocation exposure exists in modules/mldsa44/prepare-android.sh and the shared OpenSSL dependency build; left to their owning scope."
+    },
+    {
+      "id": "OQS-2",
+      "severity": "low",
+      "status": "accepted",
+      "title": "Wrong-length signatures verify as invalid instead of failing the request, unlike the mldsa44 module",
+      "files": [
+        "liboqs.c",
+        "keys.ts",
+        "web.ts",
+        "keys.c"
+      ],
+      "evidence": "The C facade returns false before the provider call for empty or invalid byte arrays. Other nonempty signatures are passed through. Both providers return valid:false for a short signature and reject an over-limit signature as a request failure. The typed facade checks that the provider returned a boolean. The mldsa44 module reports an incorrect signature length as a request error.",
+      "recommendation": "Keep the documented semantics and normalize at the mesh envelope layer, or align the two ML-DSA-44 modules in one deliberate change."
+    },
+    {
+      "id": "OQS-3",
+      "severity": "low",
+      "status": "accepted",
+      "title": "Secret material persists in JavaScript strings and serialized requests",
+      "files": [
+        "keys.ts",
+        "web.ts",
+        "keys.c"
+      ],
+      "evidence": "Guest secrets travel as hex strings inside JSON requests; the browser provider wipes its internal Uint8Array buffers in finally blocks, but the request and reply strings remain until garbage collection. cleanse() zeroes guest number[] arrays only. README.md documents the same limitation.",
+      "recommendation": "Documented runtime limitation; keep long-lived secrets in guest arrays and apply cleanse() before release."
+    },
+    {
+      "id": "OQS-4",
+      "severity": "medium",
+      "status": "accepted",
+      "title": "liboqs 0.16 is an unvalidated reference implementation with upstream constant-time caveats",
+      "files": [
+        "liboqs.c",
+        "prepare.sh",
+        "prepare-android.sh"
+      ],
+      "evidence": "The pinned source (commit 3ad27a398f00c7066585aca4c5d2f210991f119b, archive digest 70ab2c8a4f422d294e5ac0e8476923757f5a1c1ab18783d3985a86e55f6daabe) states in SECURITY.md: 'Some timing-based side-channel attacks are within the scope of our threat model', with per-algorithm constant-time pass/issue datasheets and documented limits of those tests. liboqs is not a FIPS-validated module. This integration narrows the surface to ML-DSA-44 and ML-KEM-768 only, generic optimization target, no OpenSSL, static library.",
+      "recommendation": "Track liboqs releases and the per-algorithm constant-time datasheets, re-pin deliberately, and treat the mathematical post-quantum security of FIPS 203/204 as distinct from these implementation assurances."
+    },
+    {
+      "id": "OQS-5",
+      "severity": "low",
+      "status": "accepted",
+      "title": "Android dependency build selects the newest installed NDK instead of pinning a revision",
+      "files": [
+        "prepare-android.sh"
+      ],
+      "evidence": "prepare-android.sh resolves the NDK with ls -d followed by sort -V and tail -1 when ANDROID_NDK_HOME is unset; the pinned liboqs build result therefore depends on the host NDK state.",
+      "recommendation": "Pin or record the NDK revision used for release builds; a build-environment decision for the owner or build owner."
+    }
+  ],
+  "limitations": [
+    "Review covers this module's maintained source only; tests are supplementary evidence, not audited security source.",
+    "liboqs, OpenSSL and @noble/post-quantum internals were not line-audited; they are pinned dependencies verified at this module's boundary.",
+    "FIPS 203 errata (2025-11-17) and FIPS 204 errata (2026-07-31) items are provider-internal; incorporation into OpenSSL 3.5.10 and @noble/post-quantum 0.7.1 was not verified line by line (comparison gap); behavior is pinned by the interop fixtures.",
+    "NIST IR 8547 facts and the CNSA 2.0/CSfC status rest on the coordinator's official-page evidence of 2026-12-08; the NSA September 2026 FAQ fetch returned 403 and annex documents were used instead of the full FAQ.",
+    "No side-channel, timing, fuzzing or penetration testing was performed; no exploit or reproduction work, per audit scope.",
+    "Internal authored review only; no claim of an external independent audit.",
+    "The mesh envelope, key persistence and transport layers are outside this module and were not reviewed."
+  ],
+  "quantum": {
+    "classification": "post-quantum algorithms per final NIST standards; implementation not FIPS-validated",
+    "algorithms": [
+      "ML-DSA-44 (FIPS 204)",
+      "ML-KEM-768 (FIPS 203)"
+    ],
+    "notes": "ML-DSA-44 and ML-KEM-768 are mathematically post-quantum under FIPS 204 and FIPS 203 (both published 2024-08-13; the 2025-11-17 and 2026-07-31 errata planning notes correct details without changing the algorithms). NIST IR 8547 Table 5 recommends ML-KEM-768 by default; Table 3 rates ML-DSA-44 at category 2, dropping to category 1 when the approved RBG strength is below 192 bits, so the random source strength affects the claimed category. CNSA 2.0 requires ML-KEM-1024 and ML-DSA-87, so this module is not CNSA 2.0 compliant. Implementation assurance is separate from the mathematics: liboqs is an unvalidated reference implementation with documented constant-time caveats and @noble/post-quantum 0.7.1 is an auditable JS implementation; neither is FIPS-validated."
+  },
+  "references": [
+    {
+      "title": "NIST FIPS 203, Module-Lattice-Based Key-Encapsulation Mechanism Standard",
+      "url": "https://csrc.nist.gov/pubs/fips/203/final",
+      "accessed_at": "2026-12-08"
+    },
+    {
+      "title": "NIST FIPS 204, Module-Lattice-Based Digital Signature Standard",
+      "url": "https://csrc.nist.gov/pubs/fips/204/final",
+      "accessed_at": "2026-12-08"
+    },
+    {
+      "title": "NIST Post-Quantum Cryptography Project (FIPS 203/204/205 final; Falcon/FN-DSA and HQC standardization ongoing)",
+      "url": "https://csrc.nist.gov/projects/post-quantum-cryptography",
+      "accessed_at": "2026-12-08"
+    },
+    {
+      "title": "NIST IR 8547 (Table 3 RBG strength note for ML-DSA-44; Table 5 ML-KEM-768 default; coordinator-fetched official page)",
+      "url": "https://csrc.nist.gov/pubs/ir/8547/final",
+      "accessed_at": "2026-12-08"
+    },
+    {
+      "title": "liboqs pinned source, commit 3ad27a398f00c7066585aca4c5d2f210991f119b (SECURITY.md constant-time scope; README algorithm stability)",
+      "url": "https://github.com/open-quantum-safe/liboqs",
+      "accessed_at": "2026-12-08"
+    },
+    {
+      "title": "@noble/post-quantum 0.7.1 (version inspected from the installed pinned package; root lockfile pin)",
+      "url": "https://github.com/paulmillr/noble-post-quantum",
+      "accessed_at": "2026-12-08"
+    },
+    {
+      "title": "NSA CNSA 2.0 algorithm expectations (September 2026 FAQ fetch returned 403; 2026 CSfC Mobile Access and Key Management annexes confirm ML-KEM-1024/ML-DSA-87; coordinator evidence)",
+      "url": "https://www.nsa.gov/Press-Room/News-Releases/2022/Article-3148990/",
+      "accessed_at": "2026-12-08"
+    }
+  ],
+  "follow_up_reviews": [
+    {
+      "reviewed_at": "2026-12-09",
+      "reviewer": "Codex-assisted internal review",
+      "source_commit": "c84b1157efd65c5c387a3d5adc5381d0dd80df7c",
+      "files": [
+        "zx-package.json"
+      ],
+      "scope": "Compared the fixed dependency revisions with the local Tao package cohort for ziran/bytes, ziran/host. Newly listed assets are the module source review and its report."
+    },
+    {
+      "reviewed_at": "2026-12-09",
+      "reviewer": "Codex-assisted internal review",
+      "source_commit": "0a97755fca5234b9e6971b7fe4f467a647578c3b",
+      "files": [
+        "zx-package.json"
+      ],
+      "scope": "Compared the changed manifest pins against the exact registered Tao cohort commits for ziran/host. Other source fingerprints match the preceding review."
+    },
+    {
+      "reviewed_at": "2026-12-09",
+      "reviewer": "Codex-assisted internal review",
+      "source_commit": "1c1851396040763f16572eebd1ad4866c4f18cab",
+      "files": [
+        "zx-package.json"
+      ],
+      "scope": "Traced the changed pins (ziran/host) through the current package cohort. The Android host now resolves app Java classes through the application class loader on native-created threads. Peer manifest and review updates preserve the already reviewed provider source hashes."
+    },
+    {
+      "reviewed_at": "2026-12-09",
+      "reviewer": "Codex-assisted internal review",
+      "source_commit": "fc6cdef86da14a45f4be040a9e4b67a50c539955",
+      "files": [
+        "zx-package.json"
+      ],
+      "scope": "Reviewed exact package dependencies ziran/bytes against the Ziran cohort. The shared bytes C implementation retains lowercase hex output and unpadded base64url with canonical trailing-bit checks. All previously reviewed provider source hashes matched."
+    },
+    {
+      "reviewed_at": "2026-12-09",
+      "reviewer": "Codex-assisted internal review",
+      "source_commit": "517712bc5c119545a53c9d9a24bc747788e0b43e",
+      "files": [
+        "zx-package.json"
+      ],
+      "scope": "Compared the package dependency targets ziran/bytes@71aa8c1, ziran/json@3e41139, ziran/host@e3b4f6b with Tao SDK 39b6b8b. Reviewed the Host additions that resolve explicit native service names through the embedding. The existing provider source hashes match the preceding review."
+    },
+    {
+      "reviewed_at": "2026-12-09",
+      "reviewer": "Codex-assisted internal review",
+      "source_commit": "517712bc5c119545a53c9d9a24bc747788e0b43e",
+      "files": [
+        "zx-package.json"
+      ],
+      "scope": "Checked the peer versions ziran/bytes@346b36e1d0ea, ziran/host@3e9b517b8be8 against the corrected SDK declarations at adf393fc3769. Existing provider source hashes remain covered by their preceding reviews."
+    },
+    {
+      "reviewed_at": "2026-12-09",
+      "reviewer": "Codex-assisted internal review",
+      "source_commit": "7f728e44edb738b25e42c7014825a56dd9d3eb3c",
+      "files": [
+        "keys.ts"
+      ],
+      "scope": "Compared keys.ts with its prior reviewed fingerprint. The only source change is the import of fixed host or UI bindings from the canonical core. The called binding, arguments, and provider implementations are identical."
+    },
+    {
+      "reviewed_at": "2026-12-09",
+      "reviewer": "Codex-assisted internal review",
+      "source_commit": "7f728e44edb738b25e42c7014825a56dd9d3eb3c",
+      "files": [
+        "zx-package.json"
+      ],
+      "scope": "Aligned exact package peer versions to the integrated SDK graph. ziran/bytes@a072fd0c1bc0."
+    },
+    {
+      "reviewed_at": "2026-12-10",
+      "reviewer": "Codex-assisted internal review",
+      "source_commit": "99c80e874b565fc6482e0651461b0fbe76d1f20e",
+      "files": [
+        "keys.c",
+        "keys.ts",
+        "liboqs.c",
+        "native.json",
+        "protocol.h",
+        "zx-package.json"
+      ],
+      "scope": "Reviewed typed native registration, ordered JSON request construction, numeric byte and length validation, response limits and strict field types, and in-place guest array cleansing. The native and Android liboqs provider shares its size constants with the C facade. Browser WebAssembly calls the existing browser provider over the same string service.",
+      "verification": "The existing interop fixture passed 39 cases on Linux and 39 in Chromium through the Wasm bindings. The independent browser provider suite passed 38 cases. Twelve reply modes matched 336 historical outputs and 144 complete provider packets. Coverage includes maximum-size signing and random requests, invalid and wrong-length signatures, malformed and oversized replies, mixed-case hex, and aliased cleansing. An unsigned Android build included both ARM ABIs. The standard build and format checks passed locally."
+    },
+    {
+      "reviewed_at": "2026-12-10",
+      "reviewer": "Codex-assisted internal review",
+      "source_commit": "0eab09386e54936fb0eef9f96868947bd06f9d9f",
+      "files": [
+        "zx-package.json"
+      ],
+      "scope": "Compared the manifest with the preceding review. The description is the only changed field. All other reviewed source fingerprints matched."
+    },
+    {
+      "reviewed_at": "2026-12-10",
+      "reviewer": "Codex-assisted internal review",
+      "source_commit": "1152207c4614cfadb21e44e84934c635bd6dae53",
+      "files": [
+        "zx-package.json"
+      ],
+      "scope": "Compared dependency changes with the prior review and checked each new exact commit against its canonical module checkout. All other manifest fields and reviewed source fingerprints matched."
+    },
+    {
+      "reviewed_at": "2026-12-10",
+      "reviewer": "Codex-assisted internal review",
+      "source_commit": "b09aa76c1b8a7e9119c34c96dc7b8a1267ad8e2c",
+      "files": [
+        "zx-package.json"
+      ],
+      "scope": "Compared dependency changes with the prior review and checked each new exact commit against its canonical module checkout. All other manifest fields and reviewed source fingerprints matched."
+    }
+  ]
+}

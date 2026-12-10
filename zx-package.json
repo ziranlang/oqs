@@ -1,0 +1,29 @@
+{
+  "format": 1,
+  "name": "ziran/oqs-module",
+  "description": "Post-quantum signatures and key exchange from liboqs.",
+  "entries": {
+    "keys": {
+      "source": "keys.ts",
+      "kind": "library"
+    }
+  },
+  "dependencies": {
+    "ziran/bytes": "42bf5b19ca80f6256a2316f0a56e53eef94e5d95",
+    "ziran/host": "e42f843f2dba0ab895946c0819555add809bcbb3"
+  },
+  "hosts": {
+    "service": "service.json",
+    "include": [
+      "liboqs.c",
+      "prepare-android.sh",
+      "prepare.sh",
+      "protocol.h"
+    ],
+    "native": "native.json"
+  },
+  "assets": [
+    "audit/README.md",
+    "audit/report.json"
+  ]
+}

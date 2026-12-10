@@ -1,65 +1,85 @@
 # Oqs
 
-Post-quantum signatures and key exchange for Ziran, from [liboqs](https://github.com/open-quantum-safe/liboqs)
-(Open Quantum Safe).
+This host module provides ML-DSA-44 (FIPS 204) signatures and
+ML-KEM-768 (FIPS 203) key exchange from liboqs, matching the original liboqs
+module for Ziran (`ziranlang/packages/oqs`). Import `keys.ts` to bind the
+service. Programs that do not import it acquire no post-quantum provider or
+crypto library. There is no account selection, storage, network activity or
+retained key store.
 
-```sh
-ziran add https://git.waozi.xyz/ziranlang/oqs.git
-```
-
-```jai
-#import "oqs/Oqs"
-
-Sign :: (message: []u8) -> bool {
-    public_key: [MlDsa44PublicKeyBytes]u8
-    secret_key: [MlDsa44SecretKeyBytes]u8
-    signature: [MlDsa44SignatureBytes]u8
-    if !MlDsa44KeyPair(public_key[:], secret_key[:]) { return false }
-    length := MlDsa44Sign(signature[:], message, secret_key[:])
-    return length > 0 &&
-        MlDsa44Verify(message, signature[0:length], public_key[:])
-}
-```
+All keys, signatures, ciphertexts, shared secrets and messages are binary
+`number[]` bytes, like the original module's slices. The host request and reply
+transport hex strings internally; validated inputs never leak through as text.
+Failed requests return `undefined`, except that verification reports `false`
+for malformed or invalid signatures. Only these two algorithms are exposed,
+configured with the original module's minimal build.
 
 | Procedure | Does |
-|---|---|
-| `MlDsa44KeyPair(public_key, secret_key)` | Makes an ML-DSA-44 (FIPS 204) key pair |
-| `MlDsa44Sign(signature, message, secret_key)` | Signs; returns the signature's length, or -1 |
-| `MlDsa44Verify(message, signature, public_key)` | Checks a signature |
-| `RandomBytes(output)` | Fills bytes from the system's secure random source |
-| `Cleanse(memory)` | Zeroes secrets in a way the compiler keeps |
+| --- | --- |
+| `mlDsa44KeyPair()` | Makes an ML-DSA-44 key pair |
+| `mlDsa44Sign(secret_key, message)` | Signs binary bytes (empty allowed); returns the 2420-byte signature |
+| `mlDsa44Verify(public_key, message, signature)` | Checks a signature; `false` for invalid or malformed, `undefined` only when the provider fails |
+| `mlKem768KeyPair()` | Makes an ML-KEM-768 key pair |
+| `mlKem768Encapsulate(public_key)` | Encapsulates a fresh shared secret |
+| `mlKem768Decapsulate(ciphertext, secret_key)` | Recovers the shared secret; altered ciphertexts decapsulate into a different secret (FIPS 203 implicit rejection) |
+| `randomBytes(count)` | Returns count bytes from the system's secure random source |
+| `cleanse(memory)` | Zeroes secret bytes in place before release |
 
-`MlKem768KeyPair`, `MlKem768Encapsulate`, and `MlKem768Decapsulate` provide
-ML-KEM-768 (FIPS 203) key exchange. Their key, ciphertext and shared-secret
-sizes are the `MlKem768*Bytes` constants. Decapsulation of an altered
-ciphertext produces a different shared secret; its success result alone
-does not authenticate a peer.
+The `mlDsa44*Bytes` and `mlKem768*Bytes` constants carry the original sizes:
+public 1312, secret 2560, signature 2420, KEM public 1184, secret 2400,
+ciphertext 1088 and shared secret 32. Messages and random requests are bounded
+to 1 MiB. The Mesh envelope binds the KEM trio as its injected
+`MlKem768Provider` (`{keygen,encapsulate,decapsulate}` over the same
+`number[]` shapes).
 
-The wrappers take slices and refuse buffers too small for keys, signatures,
-ciphertexts or shared secrets, and lengths a 32-bit `size_t` cannot hold.
-The current API covers ML-DSA-44 and ML-KEM-768, secure random bytes and
-secret cleansing. It does not expose every algorithm in liboqs.
+## Providers
 
-## Linking liboqs
+The native and Android providers use the real liboqs C library through one
+host service (`zx_oqs_prepare`, op contract in `liboqs.c`). The browser
+provider uses the exact `@noble/post-quantum` version in the root lockfile.
+Both implement the same FIPS 204/203 algorithms and the identical request and
+reply contract, so the pinned fixtures in `tests/` verify each side against
+the other. This is honest wire compatibility between independent
+implementations, not liboqs WASM. The providers cleanse their own temporary
+secret buffers; guest values, serialized requests and JavaScript strings can
+retain copies, and neither runtime guarantees constant-time execution.
 
-The repository contains the Ziran API. The complete original liboqs source
-is a Git source dependency pinned to an exact commit in `ziran.lock`;
-`ziran fetch --locked` retrieves it and `ziran pkg path liboqs` locates it.
-This serves the same purpose as an upstream submodule through Ziran's
-package system.
+## Building liboqs
 
-Build the pinned static and shared libraries on Linux:
+The pinned upstream commit
+`3ad27a398f00c7066585aca4c5d2f210991f119b` (liboqs 0.16.0) is downloaded as a
+release archive, verified against a SHA-256 digest and built from source; the
+repository never clones or vendors it. Source and build trees stay under
+ignored `build/dependencies/`. The native static library, headers and
+pkg-config metadata live in the stable prefix `build/dependencies/liboqs/`,
+which `service.json` references for native links:
 
 ```sh
-make native
+sh modules/oqs/prepare.sh
 ```
 
-Then link with `LDFLAGS=-L/path/to/build/native LDLIBS=-loqs`. Go uses cgo
-(`CGO_ENABLED=1`). Both native backends call the same C ABI. Add the library
-directory to `LD_LIBRARY_PATH` when using the shared `liboqs.so`.
+Android uses the same pinned archive and configuration, cross-compiled into
+`build/android-deps/<abi>/` whose metadata `android/packages.sh` resolves:
 
-`make check` builds the libraries and exercises signing, tamper rejection,
-empty messages, key exchange, random bytes, cleansing and short-buffer
-rejection on C and Go, from source and saved `.zir`. `make check TARGET=go`
-selects one backend. A C compiler, CMake and Go are required for the full check.
-The package requires a native backend to call liboqs.
+```sh
+sh modules/oqs/prepare-android.sh
+```
+
+Both scripts use the original module's minimal configuration: only
+ML-DSA-44 and ML-KEM-768, generic code, no OpenSSL, no shared library.
+
+## Checks
+
+```sh
+./ziran run modules/oqs/tests/check.ts     # guest API on the real liboqs service
+node modules/oqs/tests/web-check.ts        # browser provider and interop fixtures
+```
+
+Both suites cover key generation, signing and verification of empty and binary
+messages, tamper rejection, cross-encapsulation and decapsulation, altered
+ciphertext implicit rejection, malformed inputs, secure random bytes and
+cleansing, plus the native/browser fixtures in `tests/fixtures.ts`. Regenerate
+the fixture halves with `./ziran run modules/oqs/tests/generate.ts` and
+`node modules/oqs/tests/generate-web.ts` whenever liboqs or
+`@noble/post-quantum` changes, and merge the printed JSON into
+`tests/fixtures.ts`.
