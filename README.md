@@ -1,6 +1,6 @@
 # Oqs
 
-This optional host module provides ML-DSA-44 (FIPS 204) signatures and
+This host module provides ML-DSA-44 (FIPS 204) signatures and
 ML-KEM-768 (FIPS 203) key exchange from liboqs, matching the original liboqs
 module for Ziran (`ziranlang/packages/oqs`). Import `keys.ts` to bind the
 service. Programs that do not import it acquire no post-quantum provider or
