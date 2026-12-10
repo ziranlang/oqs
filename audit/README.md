@@ -105,3 +105,6 @@ including aliased references. The hex and JSON strings that carry the
 provider request and reply remain subject to the existing runtime lifecycle.
 
 Reviewed source `99c80e8`. The existing interop fixture passed 39 cases on Linux and 39 in Chromium through the Wasm bindings. The independent browser provider suite passed 38 cases. Twelve reply modes matched 336 historical outputs and 144 complete provider packets. Coverage includes maximum-size signing and random requests, invalid and wrong-length signatures, malformed and oversized replies, mixed-case hex, and aliased cleansing. An unsigned Android build included both ARM ABIs. The standard build and format checks passed locally.
+
+The manifest follow-up at `0eab09386e54` verified the description edit.
+All other manifest fields and reviewed source fingerprints matched.

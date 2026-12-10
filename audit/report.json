@@ -15,7 +15,7 @@
     "protocol.h": "86efb21ff731fc2934aa042f305e3b2f5b88284303395a4e05c473facc6a2943",
     "service.json": "7fd9951778dbf5959baff81bf0f158e6809adcb14adb121d452617a4d6985b9b",
     "web.ts": "49cfccd3a98f3200cbbc25afb7b4c624ceec274fd3f576ceb316d7de0e4f4e0d",
-    "zx-package.json": "5ca3279f6e8e6ea24ef6c695f9b904b8469585c08abe82c1eda2591f0821a91d"
+    "zx-package.json": "52c15fd85bfa397f9ba3fa2886ebc29712ec4bf3118bc9baac033a833142ef22"
   },
   "status": "reviewed-with-findings",
   "findings": [
@@ -224,6 +224,15 @@
       ],
       "scope": "Reviewed typed native registration, ordered JSON request construction, numeric byte and length validation, response limits and strict field types, and in-place guest array cleansing. The native and Android liboqs provider shares its size constants with the C facade. Browser WebAssembly calls the existing browser provider over the same string service.",
       "verification": "The existing interop fixture passed 39 cases on Linux and 39 in Chromium through the Wasm bindings. The independent browser provider suite passed 38 cases. Twelve reply modes matched 336 historical outputs and 144 complete provider packets. Coverage includes maximum-size signing and random requests, invalid and wrong-length signatures, malformed and oversized replies, mixed-case hex, and aliased cleansing. An unsigned Android build included both ARM ABIs. The standard build and format checks passed locally."
+    },
+    {
+      "reviewed_at": "2026-12-10",
+      "reviewer": "Codex-assisted internal review",
+      "source_commit": "0eab09386e54936fb0eef9f96868947bd06f9d9f",
+      "files": [
+        "zx-package.json"
+      ],
+      "scope": "Compared the manifest with the preceding review. The description is the only changed field. All other reviewed source fingerprints matched."
     }
   ]
 }
