@@ -15,7 +15,7 @@
     "protocol.h": "86efb21ff731fc2934aa042f305e3b2f5b88284303395a4e05c473facc6a2943",
     "service.json": "7fd9951778dbf5959baff81bf0f158e6809adcb14adb121d452617a4d6985b9b",
     "web.ts": "49cfccd3a98f3200cbbc25afb7b4c624ceec274fd3f576ceb316d7de0e4f4e0d",
-    "zx-package.json": "cc9cae14d0a66c1d69d63f5941dd86d37ca6fc5e43e9638fd98092fd989ab9b8"
+    "zx-package.json": "b44c89ef9cdeefb95e1124d4e904b06b0af0f09380e7570b6a5d0095613d1f3b"
   },
   "status": "reviewed-with-findings",
   "findings": [
@@ -251,6 +251,15 @@
         "zx-package.json"
       ],
       "scope": "Compared dependency changes with the prior review and checked each new exact commit against its canonical module checkout. All other manifest fields and reviewed source fingerprints matched."
+    },
+    {
+      "reviewed_at": "2026-12-10",
+      "reviewer": "Claude-assisted internal review",
+      "source_commit": "4377cbaea68d9646ba1391e8e589209aa0324c8e",
+      "files": [
+        "zx-package.json"
+      ],
+      "scope": "The package name changed from ziran/oqs-module to ziran/oqs after the module joined the legacy repository's history. No other manifest field or source changed. All other reviewed source fingerprints matched."
     }
   ]
 }
