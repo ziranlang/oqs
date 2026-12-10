@@ -1,6 +1,6 @@
 {
   "format": 1,
-  "name": "ziran/oqs-module",
+  "name": "ziran/oqs",
   "description": "Post-quantum signatures and key exchange from liboqs.",
   "entries": {
     "keys": {
