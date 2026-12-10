@@ -94,3 +94,14 @@ Source follow-up at `7f728e4`. Compared keys.ts with its prior reviewed
 fingerprint. The only source change is the import of fixed host or UI
 bindings from the canonical core. The called binding, arguments, and
 provider implementations are identical.
+
+## Typed native key facade
+
+C now validates the typed byte arrays, writes the existing provider packets
+and checks the type and length of each decoded reply. Linux and Android use
+liboqs. The same facade runs in browser WebAssembly and calls the pinned
+`@noble/post-quantum` provider. `cleanse()` writes zeros to the caller's array,
+including aliased references. The hex and JSON strings that carry the
+provider request and reply remain subject to the existing runtime lifecycle.
+
+Reviewed source `99c80e8`. The existing interop fixture passed 39 cases on Linux and 39 in Chromium through the Wasm bindings. The independent browser provider suite passed 38 cases. Twelve reply modes matched 336 historical outputs and 144 complete provider packets. Coverage includes maximum-size signing and random requests, invalid and wrong-length signatures, malformed and oversized replies, mixed-case hex, and aliased cleansing. An unsigned Android build included both ARM ABIs. The standard build and format checks passed locally.

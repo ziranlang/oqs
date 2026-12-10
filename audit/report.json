@@ -3,16 +3,19 @@
   "module": "oqs",
   "audit_kind": "source-review",
   "reviewer": "Codex-assisted internal review",
-  "reviewed_at": "2026-12-09",
-  "source_commit": "d1853bf59d228e7c6fecb57bc5e1687fcf9cbef1",
+  "reviewed_at": "2026-12-10",
+  "source_commit": "99c80e874b565fc6482e0651461b0fbe76d1f20e",
   "source_files": {
-    "keys.ts": "82657987ae201c4ac2464658b05b76139b2d81e5f5fb3dcb93a5de7d7f6888b7",
-    "liboqs.c": "a16684f523c07bbd3eb5cbde168d82f784b6c9831723fd22e96e203146a9fb8d",
+    "keys.c": "083e76318a3a0442725ebf795b133c950b46656b9c4124d5e7ddaed238b72f84",
+    "keys.ts": "c9729db69d92324bd8ca2c24fff04093152c6168dda99b764a9dd7897be07ce9",
+    "liboqs.c": "f67065338a2383ae1322db2b3461f14b0896de762c68cbbf393df85d828e7c05",
+    "native.json": "f8cd76593a074916e9b515440bd80aa85ad6b67093191c9cb668efaa86198917",
     "prepare-android.sh": "48d21614e2a28fec92175d4fe4c344c09ffe2ca33d5079ef8988dd01db25f3e2",
     "prepare.sh": "47bd0bbdd765ed368dd3c12adb3dd0697bfd857690d1f271eb66afc9204d9e30",
+    "protocol.h": "86efb21ff731fc2934aa042f305e3b2f5b88284303395a4e05c473facc6a2943",
     "service.json": "7fd9951778dbf5959baff81bf0f158e6809adcb14adb121d452617a4d6985b9b",
     "web.ts": "49cfccd3a98f3200cbbc25afb7b4c624ceec274fd3f576ceb316d7de0e4f4e0d",
-    "zx-package.json": "3b91932d4e2d1fb3572f15e0dc7585e2d9d7108242cb063efd812b9622caf991"
+    "zx-package.json": "5ca3279f6e8e6ea24ef6c695f9b904b8469585c08abe82c1eda2591f0821a91d"
   },
   "status": "reviewed-with-findings",
   "findings": [
@@ -36,9 +39,10 @@
       "files": [
         "liboqs.c",
         "keys.ts",
-        "web.ts"
+        "web.ts",
+        "keys.c"
       ],
-      "evidence": "liboqs.c dsa_verify decodes any 0..2420-byte signature and maps wrong lengths to valid:false (comment at the verification branch); keys.ts mlDsa44Verify returns false for malformed inputs; web.ts mirrors both branches. The mldsa44 module returns error request for a wrong-length signature instead (native probe, desktop_run c9bac0398b3f4b3842ff3f53bca8db6be4ee). Both semantics are safe; the divergence is an interop hazard for shared envelope code.",
+      "evidence": "The C facade returns false before the provider call for empty or invalid byte arrays. Other nonempty signatures are passed through. Both providers return valid:false for a short signature and reject an over-limit signature as a request failure. The typed facade checks that the provider returned a boolean. The mldsa44 module reports an incorrect signature length as a request error.",
       "recommendation": "Keep the documented semantics and normalize at the mesh envelope layer, or align the two ML-DSA-44 modules in one deliberate change."
     },
     {
@@ -48,7 +52,8 @@
       "title": "Secret material persists in JavaScript strings and serialized requests",
       "files": [
         "keys.ts",
-        "web.ts"
+        "web.ts",
+        "keys.c"
       ],
       "evidence": "Guest secrets travel as hex strings inside JSON requests; the browser provider wipes its internal Uint8Array buffers in finally blocks, but the request and reply strings remain until garbage collection. cleanse() zeroes guest number[] arrays only. README.md documents the same limitation.",
       "recommendation": "Documented runtime limitation; keep long-lived secrets in guest arrays and apply cleanse() before release."
@@ -204,6 +209,21 @@
         "zx-package.json"
       ],
       "scope": "Aligned exact package peer versions to the integrated SDK graph. ziran/bytes@a072fd0c1bc0."
+    },
+    {
+      "reviewed_at": "2026-12-10",
+      "reviewer": "Codex-assisted internal review",
+      "source_commit": "99c80e874b565fc6482e0651461b0fbe76d1f20e",
+      "files": [
+        "keys.c",
+        "keys.ts",
+        "liboqs.c",
+        "native.json",
+        "protocol.h",
+        "zx-package.json"
+      ],
+      "scope": "Reviewed typed native registration, ordered JSON request construction, numeric byte and length validation, response limits and strict field types, and in-place guest array cleansing. The native and Android liboqs provider shares its size constants with the C facade. Browser WebAssembly calls the existing browser provider over the same string service.",
+      "verification": "The existing interop fixture passed 39 cases on Linux and 39 in Chromium through the Wasm bindings. The independent browser provider suite passed 38 cases. Twelve reply modes matched 336 historical outputs and 144 complete provider packets. Coverage includes maximum-size signing and random requests, invalid and wrong-length signatures, malformed and oversized replies, mixed-case hex, and aliased cleansing. An unsigned Android build included both ARM ABIs. The standard build and format checks passed locally."
     }
   ]
 }
