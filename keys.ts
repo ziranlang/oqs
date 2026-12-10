@@ -1,4 +1,4 @@
-import { service } from "ziran/host";
+import { service } from "ziran";
 import { parseJson } from "ziran";
 import { validBytes } from "../bytes/array";
 import { decodeHex, encodeHex, isHex } from "../bytes/hex";
