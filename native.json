@@ -1,5 +1,4 @@
 {
   "register": "zx_oqs_register",
-  "sources": ["keys.c"],
-  "dependencies": ["bytes"]
+  "sources": ["keys.c"]
 }

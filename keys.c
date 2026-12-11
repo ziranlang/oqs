@@ -1,5 +1,5 @@
 #include "protocol.h"
-#include "ziran_bytes.h"
+#include "../bytes/ziran_bytes.h"
 #include "zx/heap.h"
 #include "zx/json.h"
 
