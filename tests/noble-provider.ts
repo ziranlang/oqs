@@ -1,11 +1,7 @@
 import { ml_dsa44 } from "@noble/post-quantum/ml-dsa.js";
 import { ml_kem768 } from "@noble/post-quantum/ml-kem.js";
 
-// Browser provider: the exact @noble/post-quantum version in the root lockfile
-// implements the same FIPS 203/204 algorithms as the native liboqs service,
-// with the identical request and reply contract. Honest wire compatibility
-// between independent implementations, not liboqs WASM. Keys are owned by the
-// caller; this provider keeps no key store or identity.
+// Independent FIPS 203 and 204 oracle for the historical wire fixtures.
 export function prepare() {
   let disposed = false;
   const failure = (error: string) => ({ ok: false, error });

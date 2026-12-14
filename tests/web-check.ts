@@ -3,7 +3,7 @@
 // native/browser interoperability fixtures. Run from the repository root with
 // `node modules/oqs/tests/web-check.ts`.
 import assert from "node:assert/strict";
-import { prepare } from "../web.ts";
+import { prepare } from "./noble-provider.ts";
 import {
   dsa_public_key,
   dsa_secret_key,

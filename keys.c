@@ -1,213 +1,248 @@
 #include "protocol.h"
-#include "../bytes/ziran_bytes.h"
-#include "zx/heap.h"
-#include "zx/json.h"
+#include <stddef.h>
+#include <ziran_value.h>
 
-#include <math.h>
+#include <ziran/dependencies/liboqs-3ad27a398f00c7066585aca4c5d2f210991f119b/zx-reference-v1.inc>
 
-static ZxValue arg(const ZxValue *args, size_t count, size_t index) {
-  return index < count ? args[index] : zx_void();
+static zx_value random_block(void) {
+  return zxv_random_id();
 }
 
-static ZxValue field(ZxRuntime *r, ZxValue value, const char *name) {
-  return value.type == ZX_OBJECT ? zx_get(r, value, zx_utf8(r, name)) : zx_void();
+static unsigned hex_digit(unsigned character) {
+  return character <= '9' ? character - '0' : character - 'a' + 10;
 }
 
-static int is_true(ZxValue value) {
-  return value.type == ZX_BOOLEAN && value.number != 0;
+static int oqs_entropy(uint8_t *output, size_t length) {
+  zx_value draw = zxv_callback(random_block);
+  size_t filled = 0;
+  while (filled < length) {
+    zx_value outcome = zxv_protect(draw);
+    if (!zxv_truth(zxv_get(outcome, zxv_number(0)))) {
+      return -1;
+    }
+    zx_value block = zxv_get(outcome, zxv_number(1));
+    for (size_t i = 0; i < 16 && filled < length; i++) {
+      unsigned high = hex_digit((unsigned)zxv_char_code(block, 2 * i));
+      unsigned low = hex_digit((unsigned)zxv_char_code(block, 2 * i + 1));
+      output[filled++] = (uint8_t)(16 * high + low);
+    }
+  }
+  return 0;
 }
 
-static ZxValue invoke(ZxRuntime *r, ZxValue provider, const char *op,
-                      const char *const *fields, const ZxValue *values, size_t count) {
-  ZxValue request = zx_object(r, NULL, NULL, 0);
-  zx_set(r, request, zx_utf8(r, "op"), zx_utf8(r, op));
-  for (size_t i = 0; i < count; ++i) {
-    zx_set(r, request, zx_utf8(r, fields[i]), values[i]);
+static size_t byte_count(zx_value bytes) {
+  if (!zxv_is_array(bytes)) {
+    zxv_throw(zxv_string("bytes.validBytes requires an array"));
   }
-  request = zx_json_stringify(r, request);
-  ZxValue reply = zx_call(r, provider, &request, 1);
-  if (reply.type != ZX_STRING || reply.heap->length > REQUEST_UNITS) {
-    return zx_void();
-  }
-  ZxValue parsed = zx_json_parse(r, reply, 1);
-  if (!is_true(field(r, parsed, "ok"))) {
-    return zx_void();
-  }
-  ZxValue body = field(r, parsed, "value");
-  return is_true(field(r, body, "ok")) ? body : zx_void();
+  return (size_t)zxv_length(bytes);
 }
 
-static int integer(ZxValue value, size_t min, size_t max) {
-  return value.type == ZX_NUMBER && value.number >= (double)min &&
-         value.number <= (double)max && floor(value.number) == value.number;
-}
-
-static int valid_bytes(ZxValue value, size_t min, size_t max) {
-  if (value.type != ZX_ARRAY) {
-    zx_error("bytes.validBytes requires an array");
-  }
-  size_t length = value.heap->length;
-  if (length < min || length > max) {
-    return 0;
-  }
-  for (size_t i = 0; i < length; ++i) {
-    if (!integer(value.heap->items[i], 0, 255)) {
+static int read_bytes(zx_value bytes, size_t length, uint8_t *output) {
+  for (size_t i = 0; i < length; i++) {
+    zx_value item = zxv_get(bytes, zxv_number(i));
+    if (!zxv_is_number(item)) {
       return 0;
+    }
+    double byte = zxv_as_number(item);
+    if (!(byte >= 0 && byte <= 255 && byte == (uint8_t)byte)) {
+      return 0;
+    }
+    if (output) {
+      output[i] = (uint8_t)byte;
     }
   }
   return 1;
 }
 
-static ZxValue encode(ZxRuntime *r, ZxValue value) {
-  size_t length = value.heap->length;
-  if (length > SIZE_MAX / 2) {
-    zx_error("hex size overflow");
-  }
-  ZxValue text = zx_heap_value(r, ZX_STRING, length * 2);
-  for (size_t i = 0; i < length; ++i) {
-    uint8_t byte = (uint8_t)value.heap->items[i].number;
-    char hex[2];
-    zx_hex_encode(&byte, hex, 1);
-    text.heap->text[2 * i] = (uint16_t)hex[0];
-    text.heap->text[2 * i + 1] = (uint16_t)hex[1];
-  }
-  return text;
+static int read_fixed(zx_value bytes, size_t length, uint8_t *output) {
+  return byte_count(bytes) == length && read_bytes(bytes, length, output);
 }
 
-static ZxValue reply_bytes(ZxRuntime *r, ZxValue reply, const char *name,
-                           size_t length) {
-  ZxValue text = field(r, reply, name);
-  if (text.type != ZX_STRING || text.heap->length != length * 2 ||
-      !zx_hex_valid(text.heap->text, text.heap->length)) {
-    return zx_void();
+static void release_bytes(uint8_t *bytes, size_t length) {
+  oqs_clear(bytes, length);
+  free(bytes);
+}
+
+static uint8_t *read_message(zx_value message, size_t length) {
+  if (length > BYTE_LIMIT) {
+    return NULL;
   }
-  ZxValue bytes = zx_heap_value(r, ZX_ARRAY, length);
-  for (size_t i = 0; i < length; ++i) {
-    int high = zx_hex_digit(text.heap->text[2 * i]);
-    int low = zx_hex_digit(text.heap->text[2 * i + 1]);
-    bytes.heap->items[i] = zx_number(16 * high + low);
+  uint8_t *bytes = malloc(length ? length : 1);
+  if (bytes && !read_bytes(message, length, bytes)) {
+    release_bytes(bytes, length);
+    return NULL;
   }
   return bytes;
 }
 
-static ZxValue reply_pair(ZxRuntime *r, ZxValue reply, const char *first,
-                          size_t first_size, const char *second, size_t second_size) {
-  ZxValue a = reply_bytes(r, reply, first, first_size);
-  ZxValue b = reply_bytes(r, reply, second, second_size);
-  if (a.type == ZX_VOID || b.type == ZX_VOID) {
-    return zx_void();
+static zx_value publish_bytes(const uint8_t *bytes, size_t length) {
+  zx_value array = zxv_array();
+  for (size_t i = 0; i < length; i++) {
+    zxv_set(array, zxv_number(i), zxv_number(bytes[i]));
   }
-  ZxValue names[] = {zx_utf8(r, first), zx_utf8(r, second)};
-  ZxValue values[] = {a, b};
-  return zx_object(r, names, values, 2);
+  return array;
 }
 
-static ZxValue dsa_keypair(ZxRuntime *r, ZxValue self, const ZxValue *args,
-                           size_t count) {
-  (void)self;
-  ZxValue reply = invoke(r, arg(args, count, 0), "ml_dsa_44_keypair", NULL, NULL, 0);
-  return reply_pair(r, reply, "public_key", DSA_PUBLIC_BYTES, "secret_key",
-                    DSA_SECRET_BYTES);
+static zx_value publish_key_pair(const uint8_t *public_key, size_t public_size,
+                                 const uint8_t *secret_key, size_t secret_size) {
+  return zxv_record("public_key", publish_bytes(public_key, public_size), "secret_key",
+                    publish_bytes(secret_key, secret_size));
 }
 
-static ZxValue dsa_sign(ZxRuntime *r, ZxValue self, const ZxValue *args, size_t count) {
-  (void)self;
-  ZxValue key = arg(args, count, 1), message = arg(args, count, 2);
-  if (!valid_bytes(key, DSA_SECRET_BYTES, DSA_SECRET_BYTES) ||
-      !valid_bytes(message, 0, BYTE_LIMIT)) {
-    return zx_void();
+static zx_value dsa_key_pair(void) {
+  uint8_t public_key[DSA_PUBLIC_BYTES], secret_key[DSA_SECRET_BYTES];
+  zx_value result = zxv_undefined();
+  if (!ziran_mldsa_keypair(public_key, secret_key)) {
+    result =
+        publish_key_pair(public_key, sizeof public_key, secret_key, sizeof secret_key);
   }
-  const char *names[] = {"secret_key", "message"};
-  ZxValue values[] = {encode(r, key), encode(r, message)};
-  ZxValue reply = invoke(r, args[0], "ml_dsa_44_sign", names, values, 2);
-  return reply_bytes(r, reply, "signature", DSA_SIGNATURE_BYTES);
+  oqs_clear(secret_key, sizeof secret_key);
+  return result;
 }
 
-static ZxValue dsa_verify(ZxRuntime *r, ZxValue self, const ZxValue *args,
-                          size_t count) {
-  (void)self;
-  ZxValue key = arg(args, count, 1), message = arg(args, count, 2);
-  ZxValue signature = arg(args, count, 3);
-  // Nonempty signatures of the wrong length are handled by the provider.
-  if (!valid_bytes(key, DSA_PUBLIC_BYTES, DSA_PUBLIC_BYTES) ||
-      !valid_bytes(message, 0, BYTE_LIMIT) || !valid_bytes(signature, 1, SIZE_MAX)) {
-    return zx_boolean(0);
-  }
-  const char *names[] = {"public_key", "message", "signature"};
-  ZxValue values[] = {encode(r, key), encode(r, message), encode(r, signature)};
-  ZxValue reply = invoke(r, args[0], "ml_dsa_44_verify", names, values, 3);
-  ZxValue valid = field(r, reply, "valid");
-  return valid.type == ZX_BOOLEAN ? valid : zx_void();
-}
-
-static ZxValue kem_keypair(ZxRuntime *r, ZxValue self, const ZxValue *args,
-                           size_t count) {
-  (void)self;
-  ZxValue reply = invoke(r, arg(args, count, 0), "ml_kem_768_keypair", NULL, NULL, 0);
-  return reply_pair(r, reply, "public_key", KEM_PUBLIC_BYTES, "secret_key",
-                    KEM_SECRET_BYTES);
-}
-
-static ZxValue kem_encapsulate(ZxRuntime *r, ZxValue self, const ZxValue *args,
-                               size_t count) {
-  (void)self;
-  ZxValue key = arg(args, count, 1);
-  if (!valid_bytes(key, KEM_PUBLIC_BYTES, KEM_PUBLIC_BYTES)) {
-    return zx_void();
-  }
-  const char *names[] = {"public_key"};
-  ZxValue values[] = {encode(r, key)};
-  ZxValue reply = invoke(r, args[0], "ml_kem_768_encapsulate", names, values, 1);
-  return reply_pair(r, reply, "ciphertext", KEM_CIPHERTEXT_BYTES, "shared_secret",
-                    KEM_SHARED_BYTES);
-}
-
-static ZxValue kem_decapsulate(ZxRuntime *r, ZxValue self, const ZxValue *args,
-                               size_t count) {
-  (void)self;
-  ZxValue ciphertext = arg(args, count, 1), key = arg(args, count, 2);
-  if (!valid_bytes(ciphertext, KEM_CIPHERTEXT_BYTES, KEM_CIPHERTEXT_BYTES) ||
-      !valid_bytes(key, KEM_SECRET_BYTES, KEM_SECRET_BYTES)) {
-    return zx_void();
-  }
-  const char *names[] = {"ciphertext", "secret_key"};
-  ZxValue values[] = {encode(r, ciphertext), encode(r, key)};
-  ZxValue reply = invoke(r, args[0], "ml_kem_768_decapsulate", names, values, 2);
-  return reply_bytes(r, reply, "shared_secret", KEM_SHARED_BYTES);
-}
-
-static ZxValue random_bytes(ZxRuntime *r, ZxValue self, const ZxValue *args,
-                            size_t count) {
-  (void)self;
-  ZxValue length = arg(args, count, 1);
-  if (!integer(length, 1, BYTE_LIMIT)) {
-    return zx_void();
-  }
-  const char *names[] = {"count"};
-  ZxValue reply = invoke(r, args[0], "random", names, &length, 1);
-  return reply_bytes(r, reply, "bytes", (size_t)length.number);
-}
-
-static ZxValue cleanse(ZxRuntime *r, ZxValue self, const ZxValue *args, size_t count) {
-  (void)r;
-  (void)self;
-  ZxValue memory = arg(args, count, 0);
-  if (memory.type == ZX_ARRAY) {
-    for (size_t i = 0; i < memory.heap->length; ++i) {
-      memory.heap->items[i] = zx_number(0);
+static zx_value dsa_sign(zx_value secret_key, zx_value message) {
+  uint8_t key[DSA_SECRET_BYTES], signature[DSA_SIGNATURE_BYTES];
+  zx_value result = zxv_undefined();
+  if (read_fixed(secret_key, sizeof key, key)) {
+    if (!zxv_is_array(message)) {
+      oqs_clear(key, sizeof key);
+      byte_count(message);
+      return result;
+    }
+    size_t length = (size_t)zxv_length(message);
+    uint8_t *bytes = read_message(message, length);
+    if (bytes) {
+      if (!ziran_mldsa_signature(signature, bytes, length, NULL, 0, key)) {
+        result = publish_bytes(signature, sizeof signature);
+      }
+      release_bytes(bytes, length);
     }
   }
-  return zx_void();
+  oqs_clear(key, sizeof key);
+  return result;
 }
 
-void zx_oqs_register(ZxRuntime *r, void *platform) {
-  (void)platform;
-  zx_register_native(r, "oqs.mlDsa44KeyPair", dsa_keypair);
-  zx_register_native(r, "oqs.mlDsa44Sign", dsa_sign);
-  zx_register_native(r, "oqs.mlDsa44Verify", dsa_verify);
-  zx_register_native(r, "oqs.mlKem768KeyPair", kem_keypair);
-  zx_register_native(r, "oqs.mlKem768Encapsulate", kem_encapsulate);
-  zx_register_native(r, "oqs.mlKem768Decapsulate", kem_decapsulate);
-  zx_register_native(r, "oqs.randomBytes", random_bytes);
-  zx_register_native(r, "oqs.cleanse", cleanse);
+static zx_value dsa_verify(zx_value public_key, zx_value message, zx_value signature) {
+  uint8_t key[DSA_PUBLIC_BYTES], signed_bytes[DSA_SIGNATURE_BYTES];
+  if (!read_fixed(public_key, sizeof key, key)) {
+    return zxv_boolean(0);
+  }
+  size_t length = byte_count(message);
+  uint8_t *bytes = read_message(message, length);
+  if (!bytes) {
+    return zxv_boolean(0);
+  }
+  if (!zxv_is_array(signature)) {
+    release_bytes(bytes, length);
+    byte_count(signature);
+    return zxv_undefined();
+  }
+  size_t signature_length = (size_t)zxv_length(signature);
+  zx_value result = zxv_boolean(0);
+  if (signature_length == sizeof signed_bytes &&
+      read_bytes(signature, signature_length, signed_bytes)) {
+    result =
+        zxv_boolean(!ziran_mldsa_verify(signed_bytes, bytes, length, NULL, 0, key));
+  } else if (signature_length > sizeof signed_bytes &&
+             read_bytes(signature, signature_length, NULL)) {
+    // Preserve the request failure for an oversized, otherwise valid signature.
+    result = zxv_undefined();
+  }
+  release_bytes(bytes, length);
+  return result;
+}
+
+static zx_value kem_key_pair(void) {
+  uint8_t public_key[KEM_PUBLIC_BYTES], secret_key[KEM_SECRET_BYTES];
+  zx_value result = zxv_undefined();
+  if (!ziran_mlkem_keypair(public_key, secret_key)) {
+    result =
+        publish_key_pair(public_key, sizeof public_key, secret_key, sizeof secret_key);
+  }
+  oqs_clear(secret_key, sizeof secret_key);
+  return result;
+}
+
+static zx_value kem_encapsulate(zx_value public_key) {
+  uint8_t key[KEM_PUBLIC_BYTES], ciphertext[KEM_CIPHERTEXT_BYTES];
+  uint8_t shared_secret[KEM_SHARED_BYTES];
+  zx_value result = zxv_undefined();
+  if (read_fixed(public_key, sizeof key, key) &&
+      !ziran_mlkem_enc(ciphertext, shared_secret, key)) {
+    result =
+        zxv_record("ciphertext", publish_bytes(ciphertext, sizeof ciphertext),
+                   "shared_secret", publish_bytes(shared_secret, sizeof shared_secret));
+  }
+  oqs_clear(shared_secret, sizeof shared_secret);
+  return result;
+}
+
+static zx_value kem_decapsulate(zx_value ciphertext, zx_value secret_key) {
+  uint8_t encrypted[KEM_CIPHERTEXT_BYTES], key[KEM_SECRET_BYTES];
+  uint8_t shared_secret[KEM_SHARED_BYTES];
+  zx_value result = zxv_undefined();
+  if (read_fixed(ciphertext, sizeof encrypted, encrypted) &&
+      read_fixed(secret_key, sizeof key, key) &&
+      !ziran_mlkem_dec(shared_secret, encrypted, key)) {
+    result = publish_bytes(shared_secret, sizeof shared_secret);
+  }
+  oqs_clear(key, sizeof key);
+  oqs_clear(shared_secret, sizeof shared_secret);
+  return result;
+}
+
+static zx_value random_bytes(zx_value count) {
+  if (!zxv_is_number(count)) {
+    return zxv_undefined();
+  }
+  double length = zxv_as_number(count);
+  if (!(length >= 1 && length <= BYTE_LIMIT && length == (size_t)length)) {
+    return zxv_undefined();
+  }
+  uint8_t *bytes = malloc((size_t)length);
+  if (!bytes) {
+    return zxv_undefined();
+  }
+  zx_value result = zxv_undefined();
+  if (!oqs_entropy(bytes, (size_t)length)) {
+    result = publish_bytes(bytes, (size_t)length);
+  }
+  release_bytes(bytes, (size_t)length);
+  return result;
+}
+
+static void cleanse(zx_value memory) {
+  if (zxv_is_array(memory)) {
+    size_t length = (size_t)zxv_length(memory);
+    for (size_t i = 0; i < length; i++) {
+      zxv_set(memory, zxv_number(i), zxv_number(0));
+    }
+  }
+}
+
+static void zx_module_init(void) {
+  zxv_types("./keys.types.d.ts");
+  zxv_export("mlDsa44PublicKeyBytes", zxv_number(DSA_PUBLIC_BYTES), "1312");
+  zxv_export("mlDsa44SecretKeyBytes", zxv_number(DSA_SECRET_BYTES), "2560");
+  zxv_export("mlDsa44SignatureBytes", zxv_number(DSA_SIGNATURE_BYTES), "2420");
+  zxv_export("mlKem768PublicKeyBytes", zxv_number(KEM_PUBLIC_BYTES), "1184");
+  zxv_export("mlKem768SecretKeyBytes", zxv_number(KEM_SECRET_BYTES), "2400");
+  zxv_export("mlKem768CiphertextBytes", zxv_number(KEM_CIPHERTEXT_BYTES), "1088");
+  zxv_export("mlKem768SharedSecretBytes", zxv_number(KEM_SHARED_BYTES), "32");
+  zxv_export("mlDsa44KeyPair", zxv_callback(dsa_key_pair),
+             "() => MlDsa44Keys | undefined");
+  zxv_export("mlDsa44Sign", zxv_callback(dsa_sign),
+             "(secret_key: number[], message: number[]) => number[] | undefined");
+  zxv_export("mlDsa44Verify", zxv_callback(dsa_verify),
+             "(public_key: number[], message: number[], signature: number[]) => "
+             "boolean | undefined");
+  zxv_export("mlKem768KeyPair", zxv_callback(kem_key_pair),
+             "() => MlKem768Keys | undefined");
+  zxv_export("mlKem768Encapsulate", zxv_callback(kem_encapsulate),
+             "(public_key: number[]) => MlKem768Encapsulation | undefined");
+  zxv_export("mlKem768Decapsulate", zxv_callback(kem_decapsulate),
+             "(ciphertext: number[], secret_key: number[]) => number[] | undefined");
+  zxv_export("randomBytes", zxv_callback(random_bytes),
+             "(count: number) => number[] | undefined");
+  zxv_export("cleanse", zxv_callback(cleanse), "(memory: number[]) => void");
 }

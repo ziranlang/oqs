@@ -1,5 +1,4 @@
-// Guest checks for the oqs module against the real native liboqs service,
-// including the pinned native/browser interoperability fixtures. Run from the
+// Checks for portable OQS over the pinned native and browser fixtures. Run from the
 // repository root with `./ziran run modules/oqs/tests/check.ts`; every FAIL
 // line names a broken expectation.
 import { print } from "ziran";

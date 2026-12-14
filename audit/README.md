@@ -5,6 +5,9 @@ benchmarks and self-reporting. It records what was reviewed, the findings with
 line and run evidence, and the limits of the review. This is not an external
 independent audit and makes no such claim.
 
+This archived review covers the former native and browser host providers.
+Its source fingerprints predate the portable ZX implementation.
+
 ## Scope and method
 
 Reviewed files (SHA-256 in report.json): keys.ts, liboqs.c, web.ts,

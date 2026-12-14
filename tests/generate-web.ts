@@ -4,7 +4,7 @@
 // imported fixtures. Run from the repository root with
 // `node modules/oqs/tests/generate-web.ts` and merge the output into
 // fixtures.ts (noble fields only; native fields come from generate.ts).
-import { prepare } from "../web.ts";
+import { prepare } from "./noble-provider.ts";
 import {
   dsa_public_key,
   dsa_secret_key,

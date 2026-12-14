@@ -2,6 +2,7 @@
   "format": 1,
   "module": "oqs",
   "audit_kind": "source-review",
+  "scope": "Historical native and browser host providers at the recorded source commit. The portable ZX implementation is outside this review.",
   "reviewer": "Codex-assisted internal review",
   "reviewed_at": "2026-12-10",
   "source_commit": "99c80e874b565fc6482e0651461b0fbe76d1f20e",

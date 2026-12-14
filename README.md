@@ -1,18 +1,14 @@
-# Oqs
+# OQS
 
-This host module provides ML-DSA-44 (FIPS 204) signatures and
-ML-KEM-768 (FIPS 203) key exchange from liboqs, matching the original liboqs
-module for Ziran (`ziranlang/packages/oqs`). Import `keys.ts` to bind the
-service. Programs that do not import it acquire no post-quantum provider or
-crypto library. There is no account selection, storage, network activity or
-retained key store.
+`ziran/oqs/keys` provides ML-DSA-44 (FIPS 204) signatures and ML-KEM-768
+(FIPS 203) key exchange. `keys.c` and the pinned generic liboqs C sources compile
+to ZX for both native and browser execution. The only host capability is secure
+randomness through Ziran's `randomId` builtin. Programs that omit the module
+acquire no post-quantum code. Callers own their keys and their storage.
 
-All keys, signatures, ciphertexts, shared secrets and messages are binary
-`number[]` bytes, like the original module's slices. The host request and reply
-transport hex strings internally; validated inputs never leak through as text.
-Failed requests return `undefined`, except that verification reports `false`
-for malformed or invalid signatures. Only these two algorithms are exposed,
-configured with the original module's minimal build.
+Keys, signatures, ciphertexts, shared secrets and messages use the released
+binary `number[]` interface. The module clears its temporary secret buffers.
+Execution timing depends on the ZX runtime.
 
 | Procedure | Does |
 | --- | --- |
@@ -32,54 +28,33 @@ to 1 MiB. The Mesh envelope binds the KEM trio as its injected
 `MlKem768Provider` (`{keygen,encapsulate,decapsulate}` over the same
 `number[]` shapes).
 
-## Providers
+## Building from source
 
-The native and Android providers use the real liboqs C library through one
-host service (`zx_oqs_prepare`, op contract in `liboqs.c`). The browser
-provider uses the exact `@noble/post-quantum` version in the root lockfile.
-Both implement the same FIPS 204/203 algorithms and the identical request and
-reply contract, so the pinned fixtures in `tests/` verify each side against
-the other. This is honest wire compatibility between independent
-implementations, not liboqs WASM. The providers cleanse their own temporary
-secret buffers; guest values, serialized requests and JavaScript strings can
-retain copies, and neither runtime guarantees constant-time execution.
-
-## Building liboqs
-
-The pinned upstream commit
-`3ad27a398f00c7066585aca4c5d2f210991f119b` (liboqs 0.16.0) is downloaded as a
-release archive, verified against a SHA-256 digest and built from source; the
-repository never clones or vendors it. Source and build trees stay under
-ignored `build/dependencies/`. The native static library, headers and
-pkg-config metadata live in the stable prefix `build/dependencies/liboqs/`,
-which `service.json` references for native links:
+From the Ziran checkout, prepare the SHA-256-verified liboqs 0.16.0 archive at
+commit `3ad27a398f00c7066585aca4c5d2f210991f119b`:
 
 ```sh
 sh modules/oqs/prepare.sh
 ```
 
-Android uses the same pinned archive and configuration, cross-compiled into
-`build/android-deps/<abi>/` whose metadata `android/packages.sh` resolves:
-
-```sh
-sh modules/oqs/prepare-android.sh
-```
-
-Both scripts use the original module's minimal configuration: only
-ML-DSA-44 and ML-KEM-768, generic code, no OpenSSL, no shared library.
+The C preprocessor expands the generic ML-DSA, ML-KEM and SHA-3 sources into the
+SDK's project cache outside the source tree. Ziran compiles the resulting C
+to ZX. Source-pinned installations use that same SDK cache. For a standalone
+source checkout, run its `prepare.sh` with `ZIRAN_ROOT` set to the SDK checkout.
+A built `keys.zx` carries all the algorithm code it needs. See
+[third-party notices](THIRD_PARTY_NOTICES.txt) for upstream licensing.
 
 ## Checks
 
 ```sh
-./ziran run modules/oqs/tests/check.ts     # guest API on the real liboqs service
-node modules/oqs/tests/web-check.ts        # browser provider and interop fixtures
+./ziran run modules/oqs/tests/check.ts
+./ziran build modules/oqs/tests/check.ts --target web -o /tmp/oqs-check
+node modules/oqs/tests/web-check.ts
 ```
 
-Both suites cover key generation, signing and verification of empty and binary
-messages, tamper rejection, cross-encapsulation and decapsulation, altered
-ciphertext implicit rejection, malformed inputs, secure random bytes and
-cleansing, plus the native/browser fixtures in `tests/fixtures.ts`. Regenerate
-the fixture halves with `./ziran run modules/oqs/tests/generate.ts` and
-`node modules/oqs/tests/generate-web.ts` whenever liboqs or
-`@noble/post-quantum` changes, and merge the printed JSON into
-`tests/fixtures.ts`.
+The first two commands use the same test program on native and in Chromium
+when the web output is served. The Node test uses the locked Noble implementation
+as an independent interoperability check. The suites exercise signing of empty
+and binary messages, alteration and malformed-input rejection, cross-provider
+key exchange, implicit rejection of altered ciphertexts, randomness and
+cleansing. `tests/fixtures.ts` holds the released native and browser vectors.
