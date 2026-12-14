@@ -1,6 +1,7 @@
 {
   "format": 1,
   "name": "ziran/oqs",
+  "license": "BSD-3-Clause",
   "description": "Post-quantum signatures and key exchange from liboqs.",
   "entries": {
     "keys": {
@@ -23,6 +24,7 @@
     "native": "native.json"
   },
   "assets": [
+    "LICENSE",
     "audit/README.md",
     "audit/report.json"
   ]
