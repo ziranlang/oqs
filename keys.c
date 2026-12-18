@@ -221,28 +221,19 @@ static void cleanse(zx_value memory) {
 }
 
 static void zx_module_init(void) {
-  zxv_types("./keys.types.d.ts");
-  zxv_export("mlDsa44PublicKeyBytes", zxv_number(DSA_PUBLIC_BYTES), "1312");
-  zxv_export("mlDsa44SecretKeyBytes", zxv_number(DSA_SECRET_BYTES), "2560");
-  zxv_export("mlDsa44SignatureBytes", zxv_number(DSA_SIGNATURE_BYTES), "2420");
-  zxv_export("mlKem768PublicKeyBytes", zxv_number(KEM_PUBLIC_BYTES), "1184");
-  zxv_export("mlKem768SecretKeyBytes", zxv_number(KEM_SECRET_BYTES), "2400");
-  zxv_export("mlKem768CiphertextBytes", zxv_number(KEM_CIPHERTEXT_BYTES), "1088");
-  zxv_export("mlKem768SharedSecretBytes", zxv_number(KEM_SHARED_BYTES), "32");
-  zxv_export("mlDsa44KeyPair", zxv_callback(dsa_key_pair),
-             "() => MlDsa44Keys | undefined");
-  zxv_export("mlDsa44Sign", zxv_callback(dsa_sign),
-             "(secret_key: number[], message: number[]) => number[] | undefined");
-  zxv_export("mlDsa44Verify", zxv_callback(dsa_verify),
-             "(public_key: number[], message: number[], signature: number[]) => "
-             "boolean | undefined");
-  zxv_export("mlKem768KeyPair", zxv_callback(kem_key_pair),
-             "() => MlKem768Keys | undefined");
-  zxv_export("mlKem768Encapsulate", zxv_callback(kem_encapsulate),
-             "(public_key: number[]) => MlKem768Encapsulation | undefined");
-  zxv_export("mlKem768Decapsulate", zxv_callback(kem_decapsulate),
-             "(ciphertext: number[], secret_key: number[]) => number[] | undefined");
-  zxv_export("randomBytes", zxv_callback(random_bytes),
-             "(count: number) => number[] | undefined");
-  zxv_export("cleanse", zxv_callback(cleanse), "(memory: number[]) => void");
+  zxv_export("mlDsa44PublicKeyBytes", zxv_number(DSA_PUBLIC_BYTES));
+  zxv_export("mlDsa44SecretKeyBytes", zxv_number(DSA_SECRET_BYTES));
+  zxv_export("mlDsa44SignatureBytes", zxv_number(DSA_SIGNATURE_BYTES));
+  zxv_export("mlKem768PublicKeyBytes", zxv_number(KEM_PUBLIC_BYTES));
+  zxv_export("mlKem768SecretKeyBytes", zxv_number(KEM_SECRET_BYTES));
+  zxv_export("mlKem768CiphertextBytes", zxv_number(KEM_CIPHERTEXT_BYTES));
+  zxv_export("mlKem768SharedSecretBytes", zxv_number(KEM_SHARED_BYTES));
+  zxv_export("mlDsa44KeyPair", zxv_callback(dsa_key_pair));
+  zxv_export("mlDsa44Sign", zxv_callback(dsa_sign));
+  zxv_export("mlDsa44Verify", zxv_callback(dsa_verify));
+  zxv_export("mlKem768KeyPair", zxv_callback(kem_key_pair));
+  zxv_export("mlKem768Encapsulate", zxv_callback(kem_encapsulate));
+  zxv_export("mlKem768Decapsulate", zxv_callback(kem_decapsulate));
+  zxv_export("randomBytes", zxv_callback(random_bytes));
+  zxv_export("cleanse", zxv_callback(cleanse));
 }
