@@ -36,7 +36,7 @@ done
 
 # Only preprocessing happens here. The SDK lowers the resulting C to ZX.
 "${CC:-cc}" -E -P -undef -nostdinc -DZIRAN_PORTABLE_VALUE_H -DZIRAN_STDDEF_H \
-    -isystem src/compiler/c99/include \
+    -isystem src/compiler/frontends/c99/include \
     -I "$module/portable/include" -I "$scratch/include" \
     -I "$source" -I "$source/common/pqclean_shims" \
     "$module/portable/reference.c" -o "$scratch/reference.i"
