@@ -37,6 +37,7 @@ commit `3ad27a398f00c7066585aca4c5d2f210991f119b`:
 sh modules/oqs/prepare.sh
 ```
 
+`prepare.sh` selects the two-round Keccak loop, a third of the code at the same speed.
 The C preprocessor expands the generic ML-DSA, ML-KEM and SHA-3 sources into the
 SDK's project cache outside the source tree. Ziran compiles the resulting C
 to ZX. Source-pinned installations use that same SDK cache. For a standalone

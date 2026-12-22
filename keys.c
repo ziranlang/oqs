@@ -2,7 +2,7 @@
 #include <stddef.h>
 #include <ziran_value.h>
 
-#include <ziran/dependencies/liboqs-3ad27a398f00c7066585aca4c5d2f210991f119b/zx-reference-v1.inc>
+#include <ziran/dependencies/liboqs-3ad27a398f00c7066585aca4c5d2f210991f119b/zx-reference-v2.inc>
 
 static zx_value random_block(void) {
   return zxv_random_id();

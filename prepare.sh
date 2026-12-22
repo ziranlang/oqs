@@ -34,6 +34,13 @@ for header in sha3.h sha3_ops.h; do
     cp "$source/common/sha3/$header" "$scratch/include/oqs/"
 done
 
+# Upstream writes all 24 Keccak rounds out, twice. Its two-round loop computes the
+# same with a twelfth of the code.
+keccak=$source/common/sha3/xkcp_low/KeccakP-1600/plain-64bits
+sed -i 's/^#define FullUnrolling$/#define Unrolling 2/' "$keccak/KeccakP-1600-opt64.c"
+grep -q '^#define Unrolling 2$' "$keccak/KeccakP-1600-opt64.c"
+sed -i 's/for(i=/for(unsigned int i=/' "$keccak/KeccakP-1600-unrolling.macros"
+
 # Only preprocessing happens here. The SDK lowers the resulting C to ZX.
 "${CC:-cc}" -E -P -undef -nostdinc -DZIRAN_PORTABLE_VALUE_H -DZIRAN_STDDEF_H \
     -isystem src/compiler/frontends/c99/include \
@@ -43,5 +50,5 @@ done
 
 # The SHA3 source is linked within keys.c. Hide its C entry points from bindings.
 sed -E 's/^[[:blank:]]*(void|size_t) (OQS_SHA3_|Keccak[FP]1600_)/static \1 \2/' \
-    "$scratch/reference.i" > "$scratch/zx-reference-v1.inc"
-mv "$scratch/zx-reference-v1.inc" "$cache/zx-reference-v1.inc"
+    "$scratch/reference.i" > "$scratch/zx-reference-v2.inc"
+mv "$scratch/zx-reference-v2.inc" "$cache/zx-reference-v2.inc"
