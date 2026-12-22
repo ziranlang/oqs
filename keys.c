@@ -221,6 +221,33 @@ static void cleanse(zx_value memory) {
 }
 
 static void zx_module_init(void) {
+  zxv_type_source(
+      "export interface MlDsa44Keys { public_key: number[]; secret_key: "
+      "number[]; }\n"
+      "export interface MlKem768Keys { public_key: number[]; secret_key: "
+      "number[]; }\n"
+      "export interface MlKem768Encapsulation { ciphertext: number[]; "
+      "shared_secret: number[]; }\n"
+      "export declare const mlDsa44PublicKeyBytes: 1312;\n"
+      "export declare const mlDsa44SecretKeyBytes: 2560;\n"
+      "export declare const mlDsa44SignatureBytes: 2420;\n"
+      "export declare const mlKem768PublicKeyBytes: 1184;\n"
+      "export declare const mlKem768SecretKeyBytes: 2400;\n"
+      "export declare const mlKem768CiphertextBytes: 1088;\n"
+      "export declare const mlKem768SharedSecretBytes: 32;\n"
+      "export declare const mlDsa44KeyPair: () => MlDsa44Keys | undefined;\n"
+      "export declare const mlDsa44Sign: (secret_key: number[], message: "
+      "number[]) => number[] | undefined;\n"
+      "export declare const mlDsa44Verify: (public_key: number[], message: "
+      "number[], signature: number[]) => boolean | undefined;\n"
+      "export declare const mlKem768KeyPair: () => MlKem768Keys | undefined;\n"
+      "export declare const mlKem768Encapsulate: (public_key: number[]) => "
+      "MlKem768Encapsulation | undefined;\n"
+      "export declare const mlKem768Decapsulate: (ciphertext: number[], "
+      "secret_key: number[]) => number[] | undefined;\n"
+      "export declare const randomBytes: (count: number) => number[] | "
+      "undefined;\n"
+      "export declare const cleanse: (memory: number[]) => void;\n");
   zxv_export("mlDsa44PublicKeyBytes", zxv_number(DSA_PUBLIC_BYTES));
   zxv_export("mlDsa44SecretKeyBytes", zxv_number(DSA_SECRET_BYTES));
   zxv_export("mlDsa44SignatureBytes", zxv_number(DSA_SIGNATURE_BYTES));
